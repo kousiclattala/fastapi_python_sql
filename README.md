@@ -28,9 +28,11 @@ fastapi_sql_project/
 ## ⚙️ 1. `config.py`
 
 ### Purpose
+
 Handles **environment variables** such as database URLs and other configuration values.
 
 ### Code
+
 ```python
 from pydantic import BaseSettings
 
@@ -44,6 +46,7 @@ settings = Settings()
 ```
 
 ### Explanation
+
 - `BaseSettings` automatically loads values from the `.env` file.
 - The `.env` file might look like:
   ```
@@ -61,9 +64,11 @@ settings = Settings()
 ## 🗃️ 2. `database.py`
 
 ### Purpose
+
 Sets up **SQLAlchemy engine**, **session**, and **base class** for ORM models.
 
 ### Code
+
 ```python
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
@@ -85,6 +90,7 @@ def get_db():
 ```
 
 ### Explanation
+
 - **`create_engine`** — connects to the database.
 - **`SessionLocal`** — creates a new DB session for each request.
 - **`Base`** — used to define models.
@@ -95,9 +101,11 @@ def get_db():
 ## 👥 3. `models.py`
 
 ### Purpose
+
 Defines **SQLAlchemy ORM models** (how your tables look in the database).
 
 ### Code
+
 ```python
 from sqlalchemy import Column, Integer, String
 from .database import Base
@@ -112,6 +120,7 @@ class User(Base):
 ```
 
 ### Explanation
+
 - This defines a database table named `users`.
 - Columns:
   - `id` — primary key, unique for each record.
@@ -129,9 +138,11 @@ class User(Base):
 ## 📦 4. `schemas.py`
 
 ### Purpose
+
 Defines **Pydantic models** for data validation and API responses.
 
 ### Code
+
 ```python
 from pydantic import BaseModel, EmailStr
 
@@ -151,6 +162,7 @@ class UserResponse(UserBase):
 ```
 
 ### Explanation
+
 - `UserBase`: shared fields for both create and response.
 - `UserCreate`: input model for user creation.
 - `UserResponse`: output model (includes `id`).
@@ -161,9 +173,11 @@ class UserResponse(UserBase):
 ## 🧰 5. `crud.py`
 
 ### Purpose
+
 Implements all **database operations** (Create, Read, Delete, etc.).
 
 ### Code
+
 ```python
 from sqlalchemy.orm import Session
 from . import models, schemas
@@ -190,6 +204,7 @@ def delete_user(db: Session, user_id: int):
 ```
 
 ### Explanation
+
 - **`get_users()`** → returns all users.
 - **`get_user()`** → returns one user by ID.
 - **`create_user()`** → adds a new user to the DB.
@@ -202,28 +217,30 @@ def delete_user(db: Session, user_id: int):
 ## 🌐 6. `routers/user_router.py`
 
 ### Purpose
+
 Defines **API endpoints** for user operations using FastAPI’s routing system.
 
 ### Code
+
 ```python
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from .. import schemas, crud, database
 
-router = APIRouter(prefix="/users", tags=["Users"])
+router = APIRouter(prefix="/user", tags=["Users"])
 
 @router.get("/", response_model=list[schemas.UserResponse])
 def list_users(db: Session = Depends(database.get_db)):
     return crud.get_users(db)
 
-@router.post("/", response_model=schemas.UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/create", response_model=schemas.UserResponse, status_code=status.HTTP_201_CREATED)
 def create_user(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
     existing = db.query(crud.models.User).filter(crud.models.User.email == user.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     return crud.create_user(db, user)
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/delete/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id: int, db: Session = Depends(database.get_db)):
     deleted = crud.delete_user(db, user_id)
     if not deleted:
@@ -232,20 +249,24 @@ def delete_user(user_id: int, db: Session = Depends(database.get_db)):
 ```
 
 ### Explanation
+
 #### 🔹 `@router.get("/")`
-- URL: `/users/`
+
+- URL: `/user/`
 - Returns all users.
 - Uses the `UserResponse` schema for output.
 
-#### 🔹 `@router.post("/")`
-- URL: `/users/`
+#### 🔹 `@router.post("/create")`
+
+- URL: `/user/create/`
 - Creates a new user.
 - Validates input with `UserCreate`.
 - Checks for existing email before saving.
 - Returns a `201 Created` response.
 
-#### 🔹 `@router.delete("/{user_id}")`
-- URL: `/users/{user_id}`
+#### 🔹 `@router.delete("/delete/{user_id}")`
+
+- URL: `/user/delete/{user_id}`
 - Deletes the user by ID.
 - Returns `204 No Content` on success or `404 Not Found` if missing.
 
@@ -254,9 +275,11 @@ def delete_user(user_id: int, db: Session = Depends(database.get_db)):
 ## 🏁 7. `main.py`
 
 ### Purpose
+
 The **entry point** of your FastAPI app.
 
 ### Code
+
 ```python
 from fastapi import FastAPI
 from .routers import user_router
@@ -272,6 +295,7 @@ app.include_router(user_router.router)
 ```
 
 ### Explanation
+
 - `Base.metadata.create_all()` → creates tables (only for dev; use Alembic for production).
 - Registers the `/users` router.
 - Run the app using:
@@ -284,7 +308,9 @@ app.include_router(user_router.router)
 ## 🧾 Example API Usage
 
 ### Create a User
+
 **POST** `/users/`
+
 ```json
 {
   "name": "Alice",
@@ -294,6 +320,7 @@ app.include_router(user_router.router)
 ```
 
 **Response (201):**
+
 ```json
 {
   "id": 1,
@@ -306,9 +333,11 @@ app.include_router(user_router.router)
 ---
 
 ### Get All Users
+
 **GET** `/users/`
 
 **Response:**
+
 ```json
 [
   {
@@ -323,9 +352,11 @@ app.include_router(user_router.router)
 ---
 
 ### Delete a User
+
 **DELETE** `/users/1`
 
 **Response:**
+
 ```
 204 No Content
 ```
@@ -334,19 +365,20 @@ app.include_router(user_router.router)
 
 ## ✅ Summary
 
-| Layer | File | Purpose |
-|-------|------|----------|
-| Configuration | `config.py` | Reads `.env` for database connection |
-| Database | `database.py` | Creates engine, session, and Base class |
-| Models | `models.py` | Defines DB table structure |
-| Schemas | `schemas.py` | Validates request and response data |
-| CRUD | `crud.py` | Handles database operations |
-| Router | `user_router.py` | Defines HTTP endpoints |
-| Entry Point | `main.py` | Launches FastAPI app |
+| Layer         | File             | Purpose                                 |
+| ------------- | ---------------- | --------------------------------------- |
+| Configuration | `config.py`      | Reads `.env` for database connection    |
+| Database      | `database.py`    | Creates engine, session, and Base class |
+| Models        | `models.py`      | Defines DB table structure              |
+| Schemas       | `schemas.py`     | Validates request and response data     |
+| CRUD          | `crud.py`        | Handles database operations             |
+| Router        | `user_router.py` | Defines HTTP endpoints                  |
+| Entry Point   | `main.py`        | Launches FastAPI app                    |
 
 ---
 
 ## 🧠 Notes for Production
+
 - Use **Alembic** for migrations instead of `create_all()`.
 - Add proper error handling and logging.
 - Use async DB libraries (like `asyncpg` with SQLAlchemy 2.0) for scalability.

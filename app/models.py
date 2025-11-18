@@ -7,3 +7,4 @@ class User(Base):
     name = Column(String, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     city = Column(String)
+    password = Column(String, nullable=False)

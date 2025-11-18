@@ -10,7 +10,11 @@ class UserCreate(UserBase):
     # you can add other fields here like passwords
     # password: str
     # right now i dont have any, so i'm not adding anything here
-    pass
+    password: str
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
 
 class UserResponses(UserBase):
     id: int

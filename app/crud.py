@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from . import models, schemas
+from . import models, schemas, auth
 
 def get_users(db: Session):
     users = db.query(models.User).all() # querying from the DB and adding flag all to get all users
@@ -14,7 +14,8 @@ def get_user(db: Session, user_id: int):
     return user
 
 def create_user(db: Session, user: schemas.UserCreate):
-    db_user = models.User(name=user.name, email=user.email, city=user.city)
+    hash_pwd = auth.hash_password(user.password)
+    db_user = models.User(name=user.name, email=user.email, password=hash_pwd , city=user.city)
     db.add(db_user) # telling to insert this row in DB
     db.commit() # persist all pending changes to DB
     db.refresh(db_user) # reloading the object from DB, so that auto-generated fields like id will be populated

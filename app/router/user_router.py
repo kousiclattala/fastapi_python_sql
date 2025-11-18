@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.orm import Session
-from .. import schemas, crud, database
+from .. import schemas, crud, database, auth
 
 router = APIRouter(prefix='/user', tags=['Users'])
 
 @router.get('/', response_model=list[schemas.UserResponses])
-def list_user(db: Session = Depends(database.get_DB)):
+def list_user(current_user=Depends(auth.get_current_user),db: Session = Depends(database.get_DB)):
     return crud.get_users(db)
 
 @router.post('/create', response_model=schemas.UserResponses, status_code=status.HTTP_201_CREATED)
@@ -17,7 +17,7 @@ def add_user(user: schemas.UserCreate, db: Session = Depends(database.get_DB)):
     
     return crud.create_user(db, user)
 
-@router.delete('/delete', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete('/delete/{user_id}', status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id: int, db: Session = Depends(database.get_DB)):
     deleted = crud.delete_user(db, user_id)
 
